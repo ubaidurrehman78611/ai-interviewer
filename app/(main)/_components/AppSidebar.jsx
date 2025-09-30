@@ -1,0 +1,66 @@
+"use client";
+import { Button } from '@/components/ui/button';
+import {
+	Sidebar,
+	SidebarContent,
+	SidebarFooter,
+	SidebarGroup,
+	SidebarHeader,
+	SidebarMenu,
+	SidebarMenuButton,
+	SidebarMenuItem,
+} from '@/components/ui/sidebar';
+import { SideBarOptions } from '@/service/Constants';
+import { Plus } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+export function AppSidebar() {
+	const path = usePathname();
+	return (
+		<Sidebar>
+			<SidebarHeader className='flex items-center mt-5'>
+				<Image
+					alt='logo'
+					src={'/logo.png'}
+					width={200}
+					height={100}
+					className='w-[150px]'></Image>
+				<Button className='w-full mt-5'>
+					<Plus></Plus>Create New Interview
+				</Button>
+			</SidebarHeader>
+			<SidebarContent>
+				<SidebarGroup>
+					<SidebarContent>
+						<SidebarMenu>
+							{SideBarOptions.map((option, index) => {
+								const IconComponent = option.icon;
+								return (
+									<SidebarMenuItem
+										key={index}
+										className='p-1'>
+										<SidebarMenuButton
+											asChild
+											className={`p-5 ${
+												path == option.path && 'bg-gray-200'
+											} `}>
+											<Link href={option.path}>
+												<IconComponent className='h-4 w-4' />
+												<span className={`text-[16px] ${path == option.path}`}>
+													{option.name}
+												</span>
+											</Link>
+										</SidebarMenuButton>
+									</SidebarMenuItem>
+								);
+							})}
+						</SidebarMenu>
+					</SidebarContent>
+				</SidebarGroup>
+			</SidebarContent>
+			<SidebarFooter />
+		</Sidebar>
+	);
+}
