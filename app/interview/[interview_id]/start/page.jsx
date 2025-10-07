@@ -1,196 +1,391 @@
 'use client';
+import React, { useContext, useEffect, useState, useRef } from 'react';
 import { InterviewDataContext } from '@/context/InterviewDataContext';
-import { Mic, Phone, Timer } from 'lucide-react';
+import { Loader2Icon, Mic, Phone, Timer } from 'lucide-react';
 import Image from 'next/image';
-import React, { useContext, useEffect } from 'react';
 import Vapi from '@vapi-ai/web';
 import AlertConfirmation from './AlertConfirmation';
+import { supabase } from '@/service/supabaseClient';
+import { useParams, useRouter } from 'next/navigation';
 
 function StartInterview() {
-	console.log('🎬 StartInterview component rendered');
+	const vapiRef = useRef(null);
+	const hasStartedCall = useRef(false);
+	const silenceTimerRef = useRef(null);
+	const { interviewDataInfo } = useContext(InterviewDataContext);
+	const [isCallActive, setIsCallActive] = useState(false);
+	const [activeUser, setActiveUser] = useState(false);
+	const [conversation, setConversation] = useState([]);
+	const [loading, setLoading] = useState(false);
+	const [micPermission, setMicPermission] = useState(false);
+	const [micError, setMicError] = useState(null);
+	const { interview_id } = useParams();
+	const router = useRouter();
 
-	const vapi = new Vapi(process.env.NEXT_PUBLIC_VAPI_API_KEY);
-	const { interviewDataInfo, setInterviewDataInfo } =
-		useContext(InterviewDataContext);
-	const [questions, setQuestions] = React.useState([]);
-	const [currentQuestionIndex, setCurrentQuestionIndex] = React.useState(0);
-
-	console.log('📊 Initial interviewDataInfo:', interviewDataInfo);
-
-	useEffect(() => {
-		console.log('🔄 useEffect triggered');
-		console.log('📊 interviewDataInfo in useEffect:', interviewDataInfo);
-
-		if (interviewDataInfo) {
-			console.log('✅ interviewDataInfo exists, calling startCall');
-			startCall();
-		} else {
-			console.log(
-				'❌ interviewDataInfo is null/undefined, not calling startCall'
-			);
-		}
-	}, [interviewDataInfo]);
-	const stopInterview = () => {
+	// Step 1: Request microphone access
+	const requestMicAccess = async () => {
 		try {
-			vapi.stop();
-			console.log('Interview stopped successfully');
+			console.log('Requesting microphone access...');
+			const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+			console.log('Microphone access granted');
+			setMicPermission(true);
+			setMicError(null);
+
+			// Stop the test stream immediately
+			stream.getTracks().forEach((track) => track.stop());
+			return true;
 		} catch (error) {
-			console.error('Error stopping interview:', error);
+			console.error('Microphone access denied:', error);
+			setMicError(
+				'Microphone access is required for the interview. Please enable it.'
+			);
+			setMicPermission(false);
+			return false;
 		}
 	};
-	const startCall = async () => {
-		console.log('🚀 startCall function called');
-		console.log('📊 interviewDataInfo:', interviewDataInfo);
 
-		let questionList = [];
+	// Step 2 & 3: Initialize Vapi after mic access, then auto-start call
+	useEffect(() => {
+		const initializeInterview = async () => {
+			if (!vapiRef.current && interviewDataInfo && !hasStartedCall.current) {
+				// Request mic access first
+				const micGranted = await requestMicAccess();
 
-		try {
-			// Get the questionList from the interview data (it's stored as JSON string)
-			const rawQuestionList =
-				interviewDataInfo?.interviewDataInfo?.questionList;
+				if (!micGranted) {
+					console.error('Cannot start interview without microphone access');
+					return;
+				}
 
-			console.log('📝 Raw questionList from database:', rawQuestionList);
+				console.log('Initializing Vapi...');
+				vapiRef.current = new Vapi(process.env.NEXT_PUBLIC_VAPI_API_KEY);
 
-			if (rawQuestionList) {
-				// Parse the JSON string to get the actual questions array
-				questionList = JSON.parse(rawQuestionList);
-				setQuestions(questionList);
-				console.log('✅ Successfully parsed questions');
-			} else {
-				console.log('❌ No questions found in database');
+				// Set up event listeners
+				vapiRef.current.on('call-start', () => {
+					console.log('Call started successfully');
+					setIsCallActive(true);
+
+					// Silence protection: prevent auto-end for first 30 seconds
+					silenceTimerRef.current = setTimeout(() => {
+						console.log('Silence protection period ended (30s)');
+					}, 30000);
+				});
+
+				vapiRef.current.on('speech-start', () => {
+					console.log('AI is speaking');
+					setActiveUser(false);
+				});
+
+				vapiRef.current.on('speech-end', () => {
+					console.log('User can speak now');
+					setActiveUser(true);
+				});
+
+				vapiRef.current.on('call-end', async () => {
+					console.log('Call ended - generating feedback');
+					setIsCallActive(false);
+					setLoading(true);
+
+					// Clear silence timer
+					if (silenceTimerRef.current) {
+						clearTimeout(silenceTimerRef.current);
+					}
+
+					await GenerateFeedback();
+				});
+
+				vapiRef.current.on('message', (message) => {
+					console.log('Message received:', message);
+
+					// Append messages instead of replacing
+					if (message?.conversation) {
+						setConversation((prev) => {
+							console.log('Adding to conversation:', message.conversation);
+							return message.conversation;
+						});
+					} else if (message?.role && message?.content) {
+						// Handle individual message format
+						setConversation((prev) => {
+							const newConversation = [...prev, message];
+							console.log('Updated conversation:', newConversation);
+							return newConversation;
+						});
+					}
+				});
+
+				vapiRef.current.on('error', (error) => {
+					console.error('Vapi error:', error);
+				});
+
+				// Step 4: Wait 1 second after initialization, then auto-start call
+				setTimeout(() => {
+					if (!hasStartedCall.current) {
+						console.log(
+							'Auto-starting call after mic access and 1 second delay...'
+						);
+						hasStartedCall.current = true;
+						startCall();
+					}
+				}, 1000);
 			}
+		};
 
-			console.log('📋 Parsed questionList:', questionList);
-			console.log('🔢 Total questions:', questionList.length);
+		initializeInterview();
 
-			// Configure Vapi assistant with interview questions
-			const assistantOptions = {
-				name: 'AI Recruiter',
-				firstMessage: `Hi ${interviewDataInfo?.userName}, how are you? Ready for your interview on ${interviewDataInfo?.interviewDataInfo?.jobPosition}?`,
-				transcriber: {
-					provider: 'deepgram',
-					model: 'nova-2',
-					language: 'en-US',
-				},
-				voice: {
-					provider: 'playht',
-					voiceId: 'jennifer',
-				},
-				model: {
-					provider: 'openai',
-					model: 'gpt-4o',
-					messages: [
-						{
-							role: 'system',
-							content: `
-You are an AI voice assistant conducting interviews.
-Your job is to ask candidates provided interview questions, assess their responses.
-Begin the conversation with a friendly introduction, setting a relaxed yet professional tone. Example:
-"Hey there! Welcome to your ${
-								interviewDataInfo?.interviewDataInfo?.jobPosition
-							} interview. Let's get started with a few questions!"
-Ask one question at a time and wait for the candidate's response before proceeding. Keep the questions clear and concise. Below the questions ask one by one:
-Questions: ${JSON.stringify(questionList)}
-If the candidate struggles, offer hints or rephrase the question without giving away the answer. Example:
-"Need a hint? Think about how React tracks component updates!"
-Provide brief, encouraging feedback after each answer. Example:
-"Nice! That's a solid answer."
-"Hmm, not quite! Want to try again?"
-Keep the conversation natural and engaging—use casual phrases like "Alright, next up..." or "Let's tackle a tricky one!"
-After 5+ questions, wrap up the interview smoothly by summarizing their performance. Example:
-"That was great! You handled some tough questions well. Keep sharpening your skills!"
-End on a positive note:
-"Thanks for chatting! Hope to see you crushing projects soon!"
-Key Guidelines: Be friendly, engaging, and wittyKeep responses short and natural, like a real conversation Adapt based on the candidate's confidence level Ensure the interview remains focused on React `.trim(),
-						},
-					],
-				},
-			};
+		// Cleanup on unmount
+		return () => {
+			if (vapiRef.current) {
+				vapiRef.current.stop();
+			}
+			if (silenceTimerRef.current) {
+				clearTimeout(silenceTimerRef.current);
+			}
+		};
+	}, [interviewDataInfo]);
 
-			console.log('🤖 Assistant options configured:', assistantOptions);
-			console.log(
-				'🔑 API Key available:',
-				!!process.env.NEXT_PUBLIC_VAPI_API_KEY
-			);
-			console.log(
-				'🔑 API Key value:',
-				process.env.NEXT_PUBLIC_VAPI_API_KEY
-					? '***' + process.env.NEXT_PUBLIC_VAPI_API_KEY.slice(-4)
-					: 'NOT SET'
-			);
+	// Step 8: Generate feedback after call ends
+	const GenerateFeedback = async () => {
+		try {
+			console.log('Generating feedback for conversation...');
 
-			// Check if API key is available
-			if (!process.env.NEXT_PUBLIC_VAPI_API_KEY) {
-				console.error(
-					'❌ Vapi API key is missing! Please add NEXT_PUBLIC_VAPI_API_KEY to your .env.local file'
-				);
-				alert(
-					'Vapi API key is missing! Please check your environment variables.'
-				);
+			if (!conversation || conversation.length === 0) {
+				console.warn('No conversation data available, skipping feedback');
+				router.replace(`/interview/${interview_id}/completed`);
 				return;
 			}
 
-			console.log('🚀 Starting Vapi call...');
+			const response = await fetch('/api/ai-feedback', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify({ conversation: JSON.stringify(conversation) }),
+			});
 
-			// Start the Vapi call
-			try {
-				await vapi.start(assistantOptions);
-				console.log('✅ Vapi call started successfully!');
-				console.log('🎤 Interview is now active');
-			} catch (error) {
-				console.error('❌ Error starting Vapi call:', error);
-				console.error('❌ Error details:', {
-					message: error.message,
-					code: error.code,
-					stack: error.stack,
-				});
-				alert(
-					'Failed to start interview. Please check your API key and try again.'
-				);
+			const result = await response.json();
+			console.log('AI Feedback Response:', result);
+
+			if (result.text) {
+				// Clean the response (remove markdown fences)
+				let cleanedFeedback = result.text
+					.replace(/```json/g, '')
+					.replace(/```/g, '')
+					.trim();
+
+				const feedbackData = JSON.parse(cleanedFeedback);
+				console.log('Parsed feedback data:', feedbackData);
+
+				// Step 9: Save feedback to Supabase
+				const { data, error } = await supabase
+					.from('interview-feedback')
+					.insert([
+						{
+							userName: interviewDataInfo?.userName,
+							userEmail: interviewDataInfo?.email,
+							interview_id: interview_id,
+							feedback: JSON.stringify(feedbackData),
+							recommended:
+								feedbackData?.feedback?.recommendation === 'Recommended',
+						},
+					])
+					.select();
+
+				if (error) {
+					console.error('Database error:', error);
+					throw error;
+				}
+
+				console.log('Feedback saved successfully:', data);
 			}
+
+			// Step 10: Redirect to completed page
+			router.replace(`/interview/${interview_id}/completed`);
 		} catch (error) {
-			console.error('Error parsing questionList:', error);
-			setQuestions([]);
+			console.error('Error generating feedback:', error);
+			// Still redirect even if feedback fails
+			router.replace(`/interview/${interview_id}/completed`);
+		}
+	};
+	// Step 5: Start the call with Vapi (with silence handling)
+	const startCall = () => {
+		if (!interviewDataInfo?.interviewDataInfo?.questionList) {
+			console.error('No interview data available');
+			return;
+		}
+
+		console.log('Starting call with interview data:', interviewDataInfo);
+
+		const questions = JSON.parse(
+			interviewDataInfo.interviewDataInfo.questionList
+		);
+		const questionsList = questions.map((q) => q.question).join(', ');
+
+		const assistantOptions = {
+			name: 'AI Recruiter',
+			firstMessage: `Hi ${interviewDataInfo?.userName}, how are you? Ready for your interview on ${interviewDataInfo.interviewDataInfo.jobPosition}?`,
+
+			// Transcriber starts early and handles silence better
+			transcriber: {
+				provider: 'deepgram',
+				model: 'nova-2',
+				language: 'en-US',
+			},
+
+			voice: {
+				provider: 'playht',
+				voiceId: 'jennifer',
+			},
+
+			// Silence timeout configuration
+			silenceTimeoutSeconds: 30, // Wait 30 seconds before considering silence
+			responseDelaySeconds: 1, // Give user 1 second to start speaking
+
+			model: {
+				provider: 'openai',
+				model: 'gpt-4o',
+				messages: [
+					{
+						role: 'system',
+						content: `
+You are an AI voice assistant conducting interviews.
+Your job is to ask candidates provided interview questions, assess their responses.
+
+IMPORTANT: Wait patiently for the candidate's response. Give them time to think (at least 5-10 seconds of silence is normal).
+
+Begin the conversation with a friendly introduction, setting a relaxed yet professional tone. Example:
+"Hey there! Welcome to your ${interviewDataInfo.interviewDataInfo.jobPosition} interview. Let's get started with a few questions!"
+
+Ask one question at a time and wait for the candidate's response before proceeding. Keep the questions clear and concise. Below the questions ask one by one:
+Questions: ${questionsList}
+
+If the candidate struggles, offer hints or rephrase the question without giving away the answer. Example:
+"Need a hint? Think about how React tracks component updates!"
+
+Provide brief, encouraging feedback after each answer. Example:
+"Nice! That's a solid answer."
+"Hmm, not quite! Want to try again?"
+
+Keep the conversation natural and engaging—use casual phrases like "Alright, next up..." or "Let's tackle a tricky one!"
+
+After completing all questions, wrap up the interview smoothly by summarizing their performance. Example:
+"That was great! You handled some tough questions well. Keep sharpening your skills!"
+
+End on a positive note:
+"Thanks for chatting! Hope to see you crushing projects soon!"
+
+Key Guidelines:
+✅ Be friendly, engaging, and witty
+✅ Keep responses short and natural, like a real conversation
+✅ Wait patiently for responses - silence is normal
+✅ Adapt based on the candidate's confidence level
+✅ Ensure the interview remains focused on ${interviewDataInfo.interviewDataInfo.jobDescription}
+✅ DO NOT rush or end the call due to brief pauses
+						`.trim(),
+					},
+				],
+			},
+		};
+
+		console.log('Starting Vapi call with silence protection...');
+		if (vapiRef.current) {
+			vapiRef.current.start(assistantOptions);
 		}
 	};
 
+	// Step 7: Stop interview manually (triggers call-end event)
+	const stopInterview = () => {
+		console.log('User stopped interview manually');
+		if (vapiRef.current && isCallActive) {
+			vapiRef.current.stop();
+			// call-end event will trigger GenerateFeedback automatically
+		}
+	};
 	return (
-		<div className='p-20 lg:px-48 xl:px-56'>
+		<div className='p-20 '>
+			{micError && (
+				<div className='mb-5 p-4 bg-red-100 border border-red-300 rounded-lg text-red-800'>
+					<p className='font-semibold'>⚠️ Microphone Access Required</p>
+					<p className='text-sm mt-1'>{micError}</p>
+					<button
+						onClick={requestMicAccess}
+						className='mt-3 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors'>
+						Grant Microphone Access
+					</button>
+				</div>
+			)}
+
 			<h2 className='font-bold text-xl flex justify-between'>
-				{' '}
-				AI Interview Sesstion
+				AI Interview Session
 				<span className='flex gap-2 items-center'>
-					<Timer></Timer>00:00:00
+					<Timer></Timer>
+					00:00:00
 				</span>
 			</h2>
-			<div className='grid grid-cols-1 md:grid-cols-2 gap-7 mt-10'>
-				<div className='h-[400px] rounded-lg border flex  items-center justify-center'>
+			<div className='grid grid-cols-1 md:grid-cols-2 gap-7 mt-5'>
+				<div className='p-40 rounded-lg border flex flex-col gap-3 items-center justify-center relative'>
+					{!activeUser && (
+						<span className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-20 h-20 bg-blue-500 opacity-75 animate-ping rounded-full'></span>
+					)}
 					<Image
-						src={'/logo.png'}
-						alt='logo'
+						src={'/img4.png'}
 						width={100}
 						height={100}
-						className='w-[50px] h-[50px] rounded-full object-cover'></Image>
+						alt='logo'
+						className='w-[100px] h-[100px] rounded-full bg-gray-50 object-cover relative z-10'></Image>
 					<h2>AI Recruiter</h2>
 				</div>
-				<div className='h-[400px] rounded-lg border flex flex-col gap-3  items-center justify-center'>
-					<h2 className='text-2xl bg-blue-700 text-white px-5 p-3  flex-col gap-3 rounded-full  '>
-						{interviewDataInfo?.userName[0]}
-					</h2>
+				<div className='p-40 flex-col gap-3 rounded-lg border flex items-center justify-center'>
+					<div className='relative'>
+						{activeUser && (
+							<span className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-blue-500 opacity-75 animate-ping rounded-full'></span>
+						)}
+
+						<h2 className='text-2xl p-3 bg-blue-500 text-white rounded-full px-5 relative z-10'>
+							{interviewDataInfo?.userName[0]}
+						</h2>
+					</div>
 
 					<h2>{interviewDataInfo?.userName}</h2>
 				</div>
 			</div>
-			<div className='flex items-center justify-center gap-5 mt-7'>
-				<Mic className='h-12 w-12 bg-blue-700 text-white p-2  rounded-full '></Mic>
-				<AlertConfirmation
-					stopInterview={() => {
-						stopInterview();
-					}}>
-					<Phone className='h-12 w-12 bg-red-700 text-white p-2 rounded-full '></Phone>
-				</AlertConfirmation>{' '}
+			<div className='flex gap-3 items-center justify-center mt-5'>
+				<Mic
+					className={`h-12 w-12 p-3 ${
+						activeUser ? 'bg-green-500 animate-pulse' : 'bg-blue-500'
+					} cursor-pointer text-white rounded-full`}></Mic>
+				{isCallActive ? (
+					<Phone
+						className='h-12 w-12 p-3 bg-red-500 text-white cursor-pointer rounded-full hover:bg-red-600 transition-colors'
+						onClick={stopInterview}></Phone>
+				) : loading ? (
+					<div className='flex flex-col items-center gap-2'>
+						<Loader2Icon className='animate-spin h-12 w-12 text-blue-500' />
+						<p className='text-sm text-gray-600'>Generating feedback...</p>
+					</div>
+				) : (
+					<div className='flex flex-col items-center gap-2'>
+						<Loader2Icon className='animate-spin h-12 w-12 text-gray-400' />
+						<p className='text-sm text-gray-600'>Initializing...</p>
+					</div>
+				)}
 			</div>
-			<h2 className='text-center mt-5'>Interview in Progress...</h2>
+			<div className='text-center mt-5'>
+				<h2 className='text-lg font-medium'>
+					{loading
+						? 'Processing interview feedback...'
+						: isCallActive
+						? 'Interview in Progress - Click red phone to end'
+						: micError
+						? 'Waiting for microphone permission...'
+						: micPermission
+						? 'Preparing interview session...'
+						: 'Requesting microphone access...'}
+				</h2>
+				{isCallActive && (
+					<p className='text-sm text-gray-600 mt-2'>
+						🎤 Microphone is active - Speak clearly when it's your turn
+					</p>
+				)}
+			</div>
 		</div>
 	);
 }

@@ -1,4 +1,4 @@
-"use client";
+'use client';
 import { Button } from '@/components/ui/button';
 import {
 	Sidebar,
@@ -14,20 +14,26 @@ import { SideBarOptions } from '@/service/Constants';
 import { Plus } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 export function AppSidebar() {
 	const path = usePathname();
+	const router = useRouter();
+	const handleCreateNewInterview = () => {
+		router.push('/dashboard/create-interview');
+	};
 	return (
 		<Sidebar>
 			<SidebarHeader className='flex items-center mt-5'>
 				<Image
 					alt='logo'
 					src={'/logo.png'}
-					width={200}
+					width={100}
 					height={100}
-					className='w-[150px]'></Image>
-				<Button className='w-full mt-5'>
+					className='w-[150px] '></Image>
+				<Button
+					onClick={handleCreateNewInterview}
+					className='w-full mt-5'>
 					<Plus></Plus>Create New Interview
 				</Button>
 			</SidebarHeader>

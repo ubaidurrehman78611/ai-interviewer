@@ -15,6 +15,7 @@ function Interview() {
 	const params = useParams();
 	const [interviewData, setInterviewData] = React.useState(null);
 	const [userName, setUserName] = React.useState();
+	const [email, setEmail] = React.useState();
 	const [loading, setLoading] = React.useState(false);
 	const route = useRouter();
 	const { interviewDataInfo, setInterviewDataInfo } =
@@ -28,6 +29,7 @@ function Interview() {
 			.eq('interview_id', interview_id);
 		setInterviewDataInfo({
 			userName: userName,
+			email: email,
 			interviewDataInfo: Interview?.[0] || null,
 		});
 		route.push('/interview/' + interview_id + '/start');
@@ -58,61 +60,117 @@ function Interview() {
 		}
 	};
 	return (
-		<div className='px-10  mt-16'>
-			<div className='flex flex-col p-7 items-center justify-center border rounded-xl  bg-white mb-10'>
-				<Image
-					src={'/logo.png'}
-					className='w-[140px]'
-					width={200}
-					height={200}
-					alt='logo'></Image>
-				<h2 className=''>AI-Pawered Interview Platform</h2>
-				<Image
-					src={'/logo.png'}
-					className='w-[140px]'
-					width={200}
-					height={200}
-					alt='logo'></Image>
-				<h2 className='font-bold text-xl'>{interviewData?.jobPosition}</h2>
-				<h2 className='flex gap-2 items-center mt-3 text-gray-500 '>
-					{' '}
-					<Clock className='h-4 w-4'></Clock> {interviewData?.duration}{' '}
-				</h2>
-				<div className='w-full mt-7'>
-					<h2>Enter Your Name</h2>
-					<Input
-						placeholder='e.g. Ali Ahmad'
-						onChange={(event) => {
-							setUserName(event.target.value);
-						}}></Input>
-				</div>
-				<div className='flex gap-3 mt-5 p-4 bg-blue-50 rounded-lg border border-blue-200'>
-					<Info className='text-blue-600 '></Info>
-					<div className=''>
-						{' '}
-						<h2 className='font-bold'>Before yo begin</h2>{' '}
-						<ul>
-							<li className='text-sm text-blue-500'>
-								Ensure yo have a stable internet connection
-							</li>
-							<li className='text-sm text-blue-500'>
-								Test your camera and microphone
-							</li>
-							<li className='text-sm text-blue-500'>
-								Find a quite place for interview
-							</li>
-						</ul>
+		<div className='min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-4'>
+			<div className='max-w-2xl w-full'>
+				{/* Header Section */}
+				<div className='text-center mb-8'>
+					<div className='relative mb-6'>
+						<Image
+							src={'/img2.png'}
+							width={300}
+							height={300}
+							alt='logo'
+							className='mx-auto object-cover'
+						/>
 					</div>
+					<h1 className='text-3xl font-bold text-gray-800 mb-2'>
+						AI-Powered Interview Platform
+					</h1>
+					<p className='text-gray-600'>
+						Get ready for your interview experience
+					</p>
 				</div>
-				<Button
-					disabled={loading || !userName}
-					className='mt-5 w-full font-bold'
-					onClick={() => {
-						onJoinInterview();
-					}}>
-					<Video></Video>
-					{loading && <Loader2Icon></Loader2Icon>}Start Interview
-				</Button>
+
+				{/* Main Card */}
+				<div className='bg-white p-8 rounded-2xl shadow-xl border border-gray-200'>
+					{/* Job Position Info */}
+					<div className='text-center mb-8'>
+						<h2 className='text-2xl font-bold text-gray-800 mb-2'>
+							{interviewData?.jobPosition}
+						</h2>
+						<div className='flex items-center justify-center gap-2 text-gray-600'>
+							<Clock className='h-5 w-5' />
+							<span className='font-medium'>{interviewData?.duration}</span>
+						</div>
+					</div>
+
+					{/* Form Section */}
+					<div className='space-y-6'>
+						{/* Name Input */}
+						<div>
+							<label className='block text-sm font-semibold text-gray-700 mb-2'>
+								Enter Your Name
+							</label>
+							<Input
+								placeholder='e.g. Ali Ahmad'
+								className='h-12 border-2 border-gray-200 focus:border-blue-500 transition-colors rounded-xl'
+								onChange={(event) => {
+									setUserName(event.target.value);
+								}}
+							/>
+						</div>
+
+						{/* Email Input */}
+						<div>
+							<label className='block text-sm font-semibold text-gray-700 mb-2'>
+								Enter Your Email
+							</label>
+							<Input
+								placeholder='e.g. ali@gmail.com'
+								className='h-12 border-2 border-gray-200 focus:border-blue-500 transition-colors rounded-xl'
+								onChange={(event) => {
+									setEmail(event.target.value);
+								}}
+							/>
+						</div>
+					</div>
+
+					{/* Info Section */}
+					<div className='mt-8 p-6 bg-blue-50 rounded-xl border border-blue-200'>
+						<div className='flex gap-4'>
+							<Info className='text-blue-600 h-6 w-6 mt-1 flex-shrink-0' />
+							<div>
+								<h3 className='font-bold text-gray-800 mb-3'>
+									Before you begin
+								</h3>
+								<ul className='space-y-2'>
+									<li className='text-sm text-blue-700 flex items-start gap-2'>
+										<span className='text-blue-500 mt-1'>•</span>
+										Ensure you have a stable internet connection
+									</li>
+									<li className='text-sm text-blue-700 flex items-start gap-2'>
+										<span className='text-blue-500 mt-1'>•</span>
+										Test your camera and microphone
+									</li>
+									<li className='text-sm text-blue-700 flex items-start gap-2'>
+										<span className='text-blue-500 mt-1'>•</span>
+										Find a quiet place for the interview
+									</li>
+								</ul>
+							</div>
+						</div>
+					</div>
+
+					{/* Start Button */}
+					<Button
+						disabled={loading || !userName}
+						className='mt-8 w-full h-14 '
+						onClick={onJoinInterview}>
+						{loading ? (
+							<Loader2Icon className='h-5 w-5 mr-2 animate-spin' />
+						) : (
+							<Video className='h-5 w-5 mr-2' />
+						)}
+						{loading ? 'Preparing Interview...' : 'Start Interview'}
+					</Button>
+				</div>
+
+				{/* Footer */}
+				<div className='text-center mt-8'>
+					<p className='text-sm text-gray-500'>
+						Powered by AI • Secure & Confidential
+					</p>
+				</div>
 			</div>
 		</div>
 	);

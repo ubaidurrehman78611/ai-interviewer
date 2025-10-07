@@ -6,21 +6,35 @@ import React from 'react';
 function WelcomeContainer() {
 	const { user } = useUser();
 	return (
-		<div className='bg-gray-200 p-3 rounded-xl flex items-center justify-between'>
-			<div>
-				<h2 className='text-lg font-bold'>Welcome back, {user?.name}</h2>
-				<h2 className=' text-gray-500'>
-					AI-Driven Interview, Hessel-Free Hiring
+		<div className='bg-gradient-to-r mt-10 mx-5 from-gray-600 to-gray-700 p-6 rounded-2xl shadow-lg flex items-center justify-between relative overflow-hidden'>
+			<div className='relative z-10'>
+				<h2 className='text-2xl font-bold text-white mb-2'>
+					Welcome back, {user?.name}
 				</h2>
+				<p className='text-gray-200 text-lg'>
+					AI-Driven Interview, Hassle-Free Hiring
+				</p>
+				<div className='flex items-center gap-2 mt-3'>
+					<div className='w-2 h-2 bg-green-400 rounded-full animate-pulse'></div>
+					<span className='text-green-100 text-sm font-medium'>
+						System Active
+					</span>
+				</div>
 			</div>
+
 			{user && (
-				<Image
-					src={'/logo.png'}
-					alt='User Picture'
-					width={50}
-					height={50}
-					className='rounded-full mt-4'
-				/>
+				<div className='relative z-10'>
+					<div className='relative w-24 h-24'>
+						<div className='absolute inset-0 bg-white opacity-20 rounded-full'></div>
+						<Image
+							src='/logo.png'
+							alt='User Picture'
+							width={96}
+							height={96}
+							className='w-full h-full rounded-full border-4 border-white shadow-lg bg-white object-cover'
+						/>
+					</div>
+				</div>
 			)}
 		</div>
 	);

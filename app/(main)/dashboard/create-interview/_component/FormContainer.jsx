@@ -31,12 +31,26 @@ function FormContainer({ onHandleInputChange, GoToNext }) {
 		onHandleInputChange('interviewType', newSelectedType);
 	};
 	return (
-		<div className='p-5 rounded-2xl'>
-			<div>
-				<h2 className='text-sm font-medium'> Job Position</h2>
+		<div className='bg-gradient-to-br mt-10 bg-gray-50 p-8 rounded-3xl w-[800px] mx-auto shadow-xl border border-gray-300'>
+			{/* Header */}
+			<div className='text-center mb-8'>
+				<h1 className='text-3xl font-bold text-gray-800 mb-2'>
+					Create New Interview
+				</h1>
+				<p className='text-gray-600'>
+					Fill in the details to generate AI-powered interview questions
+				</p>
+			</div>
+
+			{/* Job Position */}
+			<div className='mb-6'>
+				<label className='text-base font-semibold text-gray-700 mb-3  flex items-center gap-2'>
+					<Type className='h-5 w-5 text-gray-600' />
+					Job Position
+				</label>
 				<Input
-					placeholder='Full Stack Developer'
-					className='mt-2'
+					placeholder='e.g., Full Stack Developer, Data Scientist, Product Manager'
+					className='mt-2 h-12 text-base border-2 border-gray-300 focus:border-gray-500 transition-colors rounded-xl bg-white'
 					value={jobPosition}
 					onChange={(event) => {
 						const value = event.target.value;
@@ -45,11 +59,15 @@ function FormContainer({ onHandleInputChange, GoToNext }) {
 					}}
 				/>
 			</div>
-			<div className='mt-5'>
-				<h2 className='text-sm font-medium'> Job Description</h2>
+
+			{/* Job Description */}
+			<div className='mb-6'>
+				<label className='text-base font-semibold text-gray-700 mb-3 block'>
+					Job Description
+				</label>
 				<Textarea
-					placeholder='Enter detail job description'
-					className='mt-2 h-[200px]'
+					placeholder='Describe the role, responsibilities, required skills, and experience level...'
+					className='mt-2 h-[200px] text-base border-2 border-gray-300 focus:border-gray-500 transition-colors rounded-xl resize-none bg-white'
 					value={jobDescription}
 					onChange={(event) => {
 						const value = event.target.value;
@@ -58,56 +76,66 @@ function FormContainer({ onHandleInputChange, GoToNext }) {
 					}}
 				/>
 			</div>
-			<div className='mt-5'>
-				<h2 className='text-sm font-medium'>Interview Duration</h2>
+
+			{/* Interview Duration */}
+			<div className='mb-6'>
+				<label className='text-base font-semibold text-gray-700 mb-3 block'>
+					Interview Duration
+				</label>
 				<Select
 					value={selectedDuration}
 					onValueChange={(value) => {
 						setSelectedDuration(value);
 						onHandleInputChange('interviewDuration', value);
 					}}>
-					<SelectTrigger className='w-full mt-2   '>
-						<SelectValue placeholder='Select Duration' />
+					<SelectTrigger className='w-full mt-2 h-12 text-base border-2 border-gray-300 focus:border-gray-500 transition-colors rounded-xl bg-white'>
+						<SelectValue placeholder='Select interview duration' />
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value='5 Min'>5 Min</SelectItem>
-						<SelectItem value='10 Min'>10 Min</SelectItem>
-						<SelectItem value='15 Min'>15 Min</SelectItem>
+						<SelectItem value='5 Min'>5 Minutes - Quick Assessment</SelectItem>
+						<SelectItem value='10 Min'>
+							10 Minutes - Standard Interview
+						</SelectItem>
+						<SelectItem value='15 Min'>
+							15 Minutes - Comprehensive Review
+						</SelectItem>
 					</SelectContent>
 				</Select>
 			</div>
-			<div className='mt-5'>
-				<h2 className='text-sm font-medium'> Interview Type</h2>
+
+			{/* Interview Type */}
+			<div className='mb-8'>
+				<label className='text-base font-semibold text-gray-700 mb-3 block'>
+					Interview Type
+				</label>
 				<div className='flex flex-wrap gap-3 mt-2'>
 					{InterviewTypes.map((type, index) => (
 						<div
 							key={index}
-							className={`flex p-1 px-2 gap-2 items-center rounded-2xl border cursor-pointer transition-colors ${
+							className={`flex p-3 px-4 gap-2 items-center rounded-xl border-2 cursor-pointer transition-all duration-200 hover:scale-105 ${
 								selectedType.includes(type.title)
-									? 'text-white border-[var(--primary)]'
-									: 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+									? 'text-white border-gray-500 bg-gray-600 shadow-lg'
+									: 'border-gray-300 hover:border-gray-400 hover:bg-gray-100 text-gray-700'
 							}`}
-							style={{
-								backgroundColor: selectedType.includes(type.title)
-									? 'var(--primary)'
-									: undefined,
-							}}
 							onClick={() => {
 								AddInterviewType(type.title);
 							}}>
-							<type.icon className='h-4 w-4'></type.icon>
-							<span>{type.title}</span>
+							<type.icon className='h-5 w-5'></type.icon>
+							<span className='font-medium'>{type.title}</span>
 						</div>
 					))}
 				</div>
 			</div>
-			<div
-				className='mt-5 flex justify-end'
-				onClick={() => {
-					GoToNext();
-				}}>
-				<Button>
-					Generate Questions <ArrowRight></ArrowRight>
+
+			{/* Generate Button */}
+			<div className='flex justify-end'>
+				<Button
+					className='  '
+					onClick={() => {
+						GoToNext();
+					}}>
+					Generate Questions
+					<ArrowRight className='ml-2 h-5 w-5'></ArrowRight>
 				</Button>
 			</div>
 		</div>

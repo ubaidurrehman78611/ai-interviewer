@@ -28,15 +28,17 @@ function CreateInterview() {
 			formData?.jobPosition == '' ||
 			formData?.jobDescription == '' ||
 			!formData?.interviewType ||
-			formData?.interviewType?.length == 0
+			formData?.interviewType?.length == 0 ||
+			!formData?.interviewDuration ||
+			formData?.interviewDuration == ''
 		) {
-			alert('Please fill all the fields');
+			alert('Please fill all the fields including interview duration');
 			return;
 		}
 		setStep(step + 1);
 	};
 	return (
-		<div className='mt-10 px-10'>
+		<div className='mt-10 px-10 '>
 			<div className='flex items-center gap-5'>
 				<ArrowLeft
 					onClick={() => router.back()}
@@ -45,7 +47,7 @@ function CreateInterview() {
 			</div>
 			<Progress
 				value={step * 33.33}
-				className='my-5'></Progress>
+				className='my-5  '></Progress>
 			{step == 1 ? (
 				<FormContainer
 					onHandleInputChange={onHandleInputChange}

@@ -6,10 +6,10 @@ function InterviewHeader() {
 		<div className='p-4 shadow-sm'>
 			<Image
 				alt='logo'
-				width={400}
-				height={100}
+				width={150}
+				height={40}
 				src={'/logo.png'}
-				className=''></Image>
+				className='ml-32'></Image>
 		</div>
 	);
 }
