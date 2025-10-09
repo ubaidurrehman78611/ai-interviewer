@@ -9,6 +9,7 @@ function DashBoardProvider({ children }) {
 		<SidebarProvider>
 			<AppSidebar></AppSidebar>
 			<div className='w-full'>
+				<SidebarTrigger className={'mt-5'}></SidebarTrigger>
 				<WelcomeContainer></WelcomeContainer>
 
 				{children}

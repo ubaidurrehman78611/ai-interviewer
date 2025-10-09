@@ -11,10 +11,11 @@ import {
 	SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { SideBarOptions } from '@/service/Constants';
-import { Plus } from 'lucide-react';
+import { Plus, LogOut } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { supabase } from '@/service/supabaseClient';
 
 export function AppSidebar() {
 	const path = usePathname();
@@ -22,6 +23,20 @@ export function AppSidebar() {
 	const handleCreateNewInterview = () => {
 		router.push('/dashboard/create-interview');
 	};
+
+	const handleLogout = async () => {
+		try {
+			const { error } = await supabase.auth.signOut();
+			if (error) {
+				console.error('Error logging out:', error.message);
+			} else {
+				router.push('/');
+			}
+		} catch (error) {
+			console.error('Logout error:', error);
+		}
+	};
+
 	return (
 		<Sidebar>
 			<SidebarHeader className='flex items-center mt-5'>
@@ -59,6 +74,7 @@ export function AppSidebar() {
 												</span>
 											</Link>
 										</SidebarMenuButton>
+										
 									</SidebarMenuItem>
 								);
 							})}
@@ -66,7 +82,15 @@ export function AppSidebar() {
 					</SidebarContent>
 				</SidebarGroup>
 			</SidebarContent>
-			<SidebarFooter />
+			<SidebarFooter className='p-4'>
+				<Button
+					onClick={handleLogout}
+					variant='outline'
+					className='w-full flex items-center justify-center gap-2'>
+					<LogOut className='h-4 w-4' />
+					Logout
+				</Button>
+			</SidebarFooter>
 		</Sidebar>
 	);
 }

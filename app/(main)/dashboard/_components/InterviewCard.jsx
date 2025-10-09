@@ -1,9 +1,10 @@
 import { Button } from '@/components/ui/button';
-import { Copy, Send } from 'lucide-react';
+import { ArrowRight, Copy, Send } from 'lucide-react';
 import moment from 'moment';
 import React from 'react';
+import Link from 'next/link';
 
-function InterviewCard({ interview }) {
+function InterviewCard({ interview , viewDetails = false}) {
 	const url = `${process.env.NEXT_PUBLIC_HOST_URL}${interview?.interview_id}`;
 
 	const handleCopyLink = () => {
@@ -23,8 +24,9 @@ function InterviewCard({ interview }) {
 				</h2>
 			</div>
 			<h2 className='text-lg mt-3  font-bold'> {interview?.jobPosition} </h2>
-			<h2 className='mt-2'> {interview?.duration} </h2>
-			<div className='mt-3 flex items-center  gap-3'>
+			<h2 className='mt-2 flex justify-between'> {interview?.duration}
+				<span className='text-green-700'>{interview['interview-feedback']?.length} Candidates</span> </h2>
+			{!viewDetails ? <div className='mt-3 flex items-center  gap-3'>
 				<Button
 					onClick={handleCopyLink}
 					variant={'outline'}>
@@ -35,7 +37,10 @@ function InterviewCard({ interview }) {
 					{' '}
 					<Send></Send>Send
 				</Button>
-			</div>
+			</div> :
+			<Link href={`/schedule-interview/${interview?.interview_id}/detail`}>
+			<Button className={'w-full mt-3'} variant={'outline'}>View Details<ArrowRight></ArrowRight></Button></Link>
+			}
 		</div>
 	);
 }

@@ -25,11 +25,7 @@ export const SideBarOptions = [
 		icon: List,
 		path: '/all-interview',
 	},
-	{
-		name: 'Settings',
-		icon: Settings,
-		path: '/settings',
-	},
+	
 ];
 
 export const InterviewTypes = [

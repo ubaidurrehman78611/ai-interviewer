@@ -25,13 +25,13 @@ function WelcomeContainer() {
 			{user && (
 				<div className='relative z-10'>
 					<div className='relative w-24 h-24'>
-						<div className='absolute inset-0 bg-white opacity-20 rounded-full'></div>
+						<div className='flex items-center justify-center mt-5 rounded-full'></div>
 						<Image
-							src='/logo.png'
+							src={user?.picture}
 							alt='User Picture'
-							width={96}
-							height={96}
-							className='w-full h-full rounded-full border-4 border-white shadow-lg bg-white object-cover'
+							width={50}
+							height={50}
+							className='w-[80px] h-[80px] rounded-full border-4 border-white shadow-lg bg-white object-cover'
 						/>
 					</div>
 				</div>

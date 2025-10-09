@@ -12,6 +12,7 @@ function StartInterview() {
 	const vapiRef = useRef(null);
 	const hasStartedCall = useRef(false);
 	const silenceTimerRef = useRef(null);
+	const conversationRef = useRef([]); 
 	const { interviewDataInfo } = useContext(InterviewDataContext);
 	const [isCallActive, setIsCallActive] = useState(false);
 	const [activeUser, setActiveUser] = useState(false);
@@ -45,7 +46,7 @@ function StartInterview() {
 	};
 
 	// Step 2 & 3: Initialize Vapi after mic access, then auto-start call
-	useEffect(() => {
+	/*useEffect(() => {
 		const initializeInterview = async () => {
 			if (!vapiRef.current && interviewDataInfo && !hasStartedCall.current) {
 				// Request mic access first
@@ -100,6 +101,7 @@ function StartInterview() {
 					if (message?.conversation) {
 						setConversation((prev) => {
 							console.log('Adding to conversation:', message.conversation);
+							conversationRef.current = message.conversation; // Update ref
 							return message.conversation;
 						});
 					} else if (message?.role && message?.content) {
@@ -107,6 +109,7 @@ function StartInterview() {
 						setConversation((prev) => {
 							const newConversation = [...prev, message];
 							console.log('Updated conversation:', newConversation);
+							conversationRef.current = newConversation; // Update ref
 							return newConversation;
 						});
 					}
@@ -146,8 +149,12 @@ function StartInterview() {
 	const GenerateFeedback = async () => {
 		try {
 			console.log('Generating feedback for conversation...');
+			
+			// Use ref to get the latest conversation data
+			const currentConversation = conversationRef.current;
+			console.log('Current conversation from ref:', currentConversation);
 
-			if (!conversation || conversation.length === 0) {
+			if (!currentConversation || currentConversation.length === 0) {
 				console.warn('No conversation data available, skipping feedback');
 				router.replace(`/interview/${interview_id}/completed`);
 				return;
@@ -158,7 +165,7 @@ function StartInterview() {
 				headers: {
 					'Content-Type': 'application/json',
 				},
-				body: JSON.stringify({ conversation: JSON.stringify(conversation) }),
+				body: JSON.stringify({ conversation: JSON.stringify(currentConversation) }),
 			});
 
 			const result = await response.json();
@@ -298,93 +305,186 @@ Key Guidelines:
 			vapiRef.current.stop();
 			// call-end event will trigger GenerateFeedback automatically
 		}
-	};
+	};*/
 	return (
-		<div className='p-20 '>
-			{micError && (
-				<div className='mb-5 p-4 bg-red-100 border border-red-300 rounded-lg text-red-800'>
-					<p className='font-semibold'>⚠️ Microphone Access Required</p>
-					<p className='text-sm mt-1'>{micError}</p>
-					<button
-						onClick={requestMicAccess}
-						className='mt-3 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors'>
-						Grant Microphone Access
-					</button>
-				</div>
-			)}
+		<div className='min-h-screen   p-8 md:p-12'>
+			<div className='max-w-7xl mx-auto'>
+				{/* Microphone Error Banner */}
+				{micError && (
+					<div className='mb-6 p-6 bg-gradient-to-r from-red-50 to-orange-50 border-2 border-red-200 rounded-2xl shadow-lg animate-in fade-in slide-in-from-top duration-500'>
+						<div className='flex items-start gap-4'>
+							<div className='bg-red-100 p-3 rounded-full'>
+								<Mic className='h-6 w-6 text-red-600' />
+							</div>
+							<div className='flex-1'>
+								<p className='font-bold text-lg text-red-900'>⚠️ Microphone Access Required</p>
+								<p className='text-sm mt-1 text-red-700'>{micError}</p>
+								<button
+									onClick={requestMicAccess}
+									className='mt-4 px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-300 shadow-lg hover:shadow-xl font-medium'>
+									Grant Microphone Access
+								</button>
+							</div>
+						</div>
+					</div>
+				)}
 
-			<h2 className='font-bold text-xl flex justify-between'>
-				AI Interview Session
-				<span className='flex gap-2 items-center'>
-					<Timer></Timer>
-					00:00:00
-				</span>
-			</h2>
-			<div className='grid grid-cols-1 md:grid-cols-2 gap-7 mt-5'>
-				<div className='p-40 rounded-lg border flex flex-col gap-3 items-center justify-center relative'>
-					{!activeUser && (
-						<span className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-20 h-20 bg-blue-500 opacity-75 animate-ping rounded-full'></span>
-					)}
-					<Image
-						src={'/img4.png'}
-						width={100}
-						height={100}
-						alt='logo'
-						className='w-[100px] h-[100px] rounded-full bg-gray-50 object-cover relative z-10'></Image>
-					<h2>AI Recruiter</h2>
+				{/* Header with Timer */}
+				<div className='bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl p-6 mb-8 border border-gray-200'>
+					<div className='flex flex-col md:flex-row justify-between items-center gap-4'>
+						<div>
+							<h2 className='font-bold text-3xl '>
+								AI Interview Session
+							</h2>
+							<p className='text-gray-600 mt-1'>Powered by Advanced AI Technology</p>
+						</div>
+						<div className='flex gap-3 items-center bg-black  text-white px-6 py-3 rounded-xl shadow-lg'>
+							<Timer className='h-5 w-5' />
+							<span className='font-mono text-xl font-bold'>00:00:00</span>
+						</div>
+					</div>
 				</div>
-				<div className='p-40 flex-col gap-3 rounded-lg border flex items-center justify-center'>
-					<div className='relative'>
-						{activeUser && (
-							<span className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-blue-500 opacity-75 animate-ping rounded-full'></span>
+
+				{/* Video Panels */}
+				<div className='grid grid-cols-1 md:grid-cols-2 gap-8 mb-8'>
+					{/* AI Recruiter Panel */}
+					<div className='group relative bg-gradient-to-br from-blue-100 to-purple-100 rounded-3xl shadow-2xl overflow-hidden border-2 border-blue-200 hover:border-blue-400 transition-all duration-300'>
+						<div className='absolute inset-0 bg-gradient-to-br from-blue-600/10 to-purple-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300'></div>
+						<div className='relative p-20 flex flex-col gap-4 items-center justify-center min-h-[400px]'>
+							{!activeUser && (
+								<>
+									<span className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-blue-400 opacity-20 animate-ping rounded-full'></span>
+									<span className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-blue-500 opacity-30 animate-ping rounded-full animation-delay-150'></span>
+								</>
+							)}
+							<div className='relative'>
+								<div className='absolute inset-0 bg-gradient-to-br from-blue-400 to-purple-400 rounded-full blur-xl opacity-50'></div>
+								<Image
+									src={'/img4.png'}
+									width={120}
+									height={120}
+									alt='AI Recruiter'
+									className='w-[120px] h-[120px] rounded-full border-4 border-white shadow-2xl object-cover relative z-10'
+								/>
+							</div>
+							<div className='text-center'>
+								<h3 className='text-xl font-bold text-gray-800'>AI Recruiter</h3>
+								<div className='flex items-center gap-2 mt-2'>
+									{!activeUser && isCallActive && (
+										<span className='flex items-center gap-2 text-blue-600 text-sm font-medium'>
+											<span className='w-2 h-2 bg-blue-500 rounded-full animate-pulse'></span>
+											Speaking...
+										</span>
+									)}
+								</div>
+							</div>
+						</div>
+					</div>
+
+					{/* User Panel */}
+					<div className='group relative bg-gradient-to-br from-blue-100 to-purple-100 rounded-3xl shadow-2xl overflow-hidden border-2 border-blue-200 hover:border-blue-400 transition-all duration-300'>
+						<div className='absolute inset-0 bg-gradient-to-br from-blue-600/10 to-purple-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300'></div>
+						<div className='relative p-20 flex flex-col gap-4 items-center justify-center min-h-[400px]'>
+							<div className='relative'>
+								{activeUser && (
+									<>
+										<span className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-green-400 opacity-20 animate-ping rounded-full'></span>
+										<span className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-green-500 opacity-30 animate-ping rounded-full animation-delay-150'></span>
+									</>
+								)}
+								<div className='absolute inset-0 bg-gradient-to-br from-pink-400 to-orange-400 rounded-full blur-xl opacity-50'></div>
+								<div className='relative z-10 text-4xl p-8 px-9.5 bg-blue-500 text-white rounded-full shadow-2xl border-4 border-white font-bold'>
+									{interviewDataInfo?.userName?.[0] || 'A'}
+								</div>
+							</div>
+							<div className='text-center'>
+								<h3 className='text-xl font-bold text-gray-800'>{interviewDataInfo?.userName}</h3>
+								<div className='flex items-center gap-2 mt-2'>
+									{activeUser && isCallActive && (
+										<span className='flex items-center gap-2 text-green-600 text-sm font-medium'>
+											<span className='w-2 h-2 bg-green-500 rounded-full animate-pulse'></span>
+											Your Turn
+										</span>
+									)}
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				{/* Control Panel */}
+				<div className='bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl p-8 border border-gray-200'>
+					<div className='flex gap-6 items-center justify-center'>
+						{/* Microphone Button */}
+						<div className='flex flex-col items-center gap-3'>
+							<div className='relative'>
+								{activeUser && (
+									<span className='absolute inset-0 bg-green-400 rounded-full animate-ping opacity-75'></span>
+								)}
+								<Mic
+									className={`h-16 w-16 p-4 ${
+										activeUser 
+											? 'bg-gradient-to-br from-green-500 to-green-600 animate-pulse shadow-green-500/50' 
+											: 'bg-gradient-to-br from-blue-500 to-blue-600 shadow-blue-500/50'
+									} cursor-pointer text-white rounded-full shadow-2xl hover:scale-110 transition-transform duration-300 relative z-10`}
+								/>
+							</div>
+							<span className='text-xs font-medium text-gray-600'>
+								{activeUser ? 'You\'re Speaking' : 'Listening'}
+							</span>
+						</div>
+
+						{/* Call Control */}
+						{isCallActive ? (
+							<div className='flex flex-col items-center gap-3'>
+								<div className='relative'>
+									<span className='absolute inset-0 bg-red-400 rounded-full animate-ping opacity-75'></span>
+									<Phone
+										className='h-16 w-16 p-4 bg-gradient-to-br from-red-500 to-red-600 text-white cursor-pointer rounded-full shadow-2xl shadow-red-500/50 hover:scale-110 hover:rotate-12 transition-all duration-300 relative z-10'
+										onClick={stopInterview}
+									/>
+								</div>
+								<span className='text-xs font-medium text-red-600'>End Interview</span>
+							</div>
+						) : loading ? (
+							<div className='flex flex-col items-center gap-3'>
+								<Loader2Icon className='animate-spin h-16 w-16 text-blue-500' />
+								<p className='text-sm text-gray-600 font-medium'>Generating feedback...</p>
+							</div>
+						) : (
+							<div className='flex flex-col items-center gap-3'>
+								<Loader2Icon className='animate-spin h-16 w-16 text-gray-400' />
+								<p className='text-sm text-gray-600 font-medium'>Initializing...</p>
+							</div>
 						)}
-
-						<h2 className='text-2xl p-3 bg-blue-500 text-white rounded-full px-5 relative z-10'>
-							{interviewDataInfo?.userName[0]}
-						</h2>
 					</div>
 
-					<h2>{interviewDataInfo?.userName}</h2>
+					{/* Status Message */}
+					<div className='text-center mt-8 p-6 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl border border-blue-100'>
+						<h3 className='text-lg font-bold text-gray-800 mb-2'>
+							{loading
+								? '🔄 Processing interview feedback...'
+								: isCallActive
+								? '🎙️ Interview in Progress'
+								: micError
+								? '⏳ Waiting for microphone permission...'
+								: micPermission
+								? '✅ Preparing interview session...'
+								: '🎤 Requesting microphone access...'}
+						</h3>
+						{isCallActive && (
+							<p className='text-sm text-gray-600 mt-2 flex items-center justify-center gap-2'>
+								<span className='w-2 h-2 bg-green-500 rounded-full animate-pulse'></span>
+								Microphone is active - Speak clearly when it's your turn
+							</p>
+						)}
+						{isCallActive && (
+							<p className='text-xs text-gray-500 mt-3'>
+								Click the red phone button to end the interview at any time
+							</p>
+						)}
+					</div>
 				</div>
-			</div>
-			<div className='flex gap-3 items-center justify-center mt-5'>
-				<Mic
-					className={`h-12 w-12 p-3 ${
-						activeUser ? 'bg-green-500 animate-pulse' : 'bg-blue-500'
-					} cursor-pointer text-white rounded-full`}></Mic>
-				{isCallActive ? (
-					<Phone
-						className='h-12 w-12 p-3 bg-red-500 text-white cursor-pointer rounded-full hover:bg-red-600 transition-colors'
-						onClick={stopInterview}></Phone>
-				) : loading ? (
-					<div className='flex flex-col items-center gap-2'>
-						<Loader2Icon className='animate-spin h-12 w-12 text-blue-500' />
-						<p className='text-sm text-gray-600'>Generating feedback...</p>
-					</div>
-				) : (
-					<div className='flex flex-col items-center gap-2'>
-						<Loader2Icon className='animate-spin h-12 w-12 text-gray-400' />
-						<p className='text-sm text-gray-600'>Initializing...</p>
-					</div>
-				)}
-			</div>
-			<div className='text-center mt-5'>
-				<h2 className='text-lg font-medium'>
-					{loading
-						? 'Processing interview feedback...'
-						: isCallActive
-						? 'Interview in Progress - Click red phone to end'
-						: micError
-						? 'Waiting for microphone permission...'
-						: micPermission
-						? 'Preparing interview session...'
-						: 'Requesting microphone access...'}
-				</h2>
-				{isCallActive && (
-					<p className='text-sm text-gray-600 mt-2'>
-						🎤 Microphone is active - Speak clearly when it's your turn
-					</p>
-				)}
 			</div>
 		</div>
 	);

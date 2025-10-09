@@ -1,12 +1,30 @@
 'use client';
-import React from 'react';
+import React, { useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/service/supabaseClient';
+import { useRouter } from 'next/navigation';
+
 function Login() {
+	const router = useRouter();
+
+	useEffect(() => {
+		// Check if user is already logged in
+		const checkUser = async () => {
+			const { data: { session } } = await supabase.auth.getSession();
+			if (session) {
+				router.push('/dashboard');
+			}
+		};
+		checkUser();
+	}, [router]);
+
 	const signInWithGoogle = async () => {
 		const { error } = await supabase.auth.signInWithOAuth({
 			provider: 'google',
+			options: {
+				redirectTo: `${window.location.origin}/dashboard`,
+			},
 		});
 		if (error) {
 			console.error('Error', error.message);
